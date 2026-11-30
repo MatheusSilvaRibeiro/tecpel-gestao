@@ -1,5 +1,9 @@
 # Arquitetura
 
+## Gestão de usuários
+
+O módulo `users` permite ao ADMIN criar e administrar contas e redefinir senhas. Qualquer usuário autenticado pode trocar a própria senha informando a senha atual. O serviço impede auto-bloqueio e preserva ao menos um ADMIN ativo; hashes nunca são retornados pela API.
+
 ## Produção e operação
 
 A implantação de referência usa Nginx para servir a SPA e encaminhar `/api` ao Express, ambos em rede Docker interna com PostgreSQL. Banco e uploads possuem volumes separados. Migrations e bootstrap do primeiro ADMIN são comandos explícitos e não fazem parte do startup da aplicação. `/health` mede liveness e `/ready` confirma acesso ao banco. Consulte [DEPLOYMENT.md](DEPLOYMENT.md).

@@ -20,6 +20,7 @@ import { PurchaseDetailPage } from './pages/PurchaseDetailPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { AuditPage } from './pages/AuditPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { UsersPage } from './pages/UsersPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -79,6 +80,14 @@ export function AppRoutes() {
           <ProtectedRoute>
             <ReportsPage />
           </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/users"
+        element={
+          <AdminRoute>
+            <UsersPage />
+          </AdminRoute>
         }
       />
       <Route

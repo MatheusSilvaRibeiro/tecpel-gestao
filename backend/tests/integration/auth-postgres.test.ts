@@ -11,6 +11,7 @@ import { createApp } from '../../src/app.js';
 import { hashPassword } from '../../src/modules/auth/password.js';
 import { PrismaUserStore } from '../../src/modules/auth/prisma-user-store.js';
 import { createTokenService } from '../../src/modules/auth/token.js';
+import { PrismaUserManagementStore } from '../../src/modules/users/prisma-user-management-store.js';
 import { applyPrismaMigrations } from './helpers/apply-prisma-migrations.js';
 import { resetIntegrationDatabase } from './helpers/reset-integration-database.js';
 
@@ -54,6 +55,7 @@ beforeAll(async () => {
     userStore: store,
     tokenService,
     authCookie: { name: cookieName, maxAgeMs: 8 * 60 * 60 * 1000 },
+    userManagementStore: new PrismaUserManagementStore(prisma),
   });
 });
 
@@ -150,5 +152,44 @@ describe('autenticação com PostgreSQL e Prisma', () => {
     });
     expect(persisted.passwordHash).toBe(changedPasswordHash);
     expect(await prisma.user.count({ where: { username: 'admin' } })).toBe(1);
+  });
+
+  it('administra usuários e troca a própria senha com persistência real', async () => {
+    const admin = await createUser();
+    const cookie = `${cookieName}=${tokenService.sign(admin.id)}`;
+    const created = await request(app)
+      .post('/users')
+      .set('Cookie', cookie)
+      .send({
+        name: 'Vendedora',
+        username: 'vendedora',
+        email: 'vendedora@tecpel.local',
+        role: 'VENDEDOR',
+        password: 'SenhaSegura@123',
+      });
+    expect(created.status).toBe(201);
+    expect(created.body.data.user).not.toHaveProperty('passwordHash');
+    const sellerId = created.body.data.user.id as string;
+    const deactivated = await request(app)
+      .patch(`/users/${sellerId}`)
+      .set('Cookie', cookie)
+      .send({ active: false });
+    expect(deactivated.status, JSON.stringify(deactivated.body)).toBe(200);
+    expect(deactivated.body.data.user.active).toBe(false);
+    const changed = await request(app)
+      .post('/users/me/password')
+      .set('Cookie', cookie)
+      .send({
+        currentPassword: 'Admin@123',
+        newPassword: 'NovaSenhaSegura@123',
+      });
+    expect(changed.status).toBe(200);
+    expect(
+      (
+        await request(app)
+          .post('/auth/login')
+          .send({ username: 'admin', password: 'NovaSenhaSegura@123' })
+      ).status,
+    ).toBe(200);
   });
 });

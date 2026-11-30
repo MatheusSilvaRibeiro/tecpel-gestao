@@ -41,6 +41,9 @@ import { createAuditRouter } from './modules/audit/routes.js';
 import type { ReportsRepository } from './modules/reports/reports-repository.js';
 import { PrismaReportsRepository } from './modules/reports/prisma-reports-repository.js';
 import { createReportsRouter } from './modules/reports/routes.js';
+import type { UserManagementStore } from './modules/users/user-management.js';
+import { PrismaUserManagementStore } from './modules/users/prisma-user-management-store.js';
+import { createUsersRouter } from './modules/users/routes.js';
 import { createLoginRateLimit } from './http/login-rate-limit.js';
 import {
   consoleLogSink,
@@ -74,6 +77,7 @@ interface AppDependencies {
   trustProxyHops?: number;
   appVersion?: string;
   loginRateLimit?: { windowMs: number; max: number };
+  userManagementStore?: UserManagementStore;
 }
 
 const notFound: RequestHandler = (_request, response) => {
@@ -178,6 +182,11 @@ export function createApp(dependencies: AppDependencies) {
     dependencies.tokenService,
     dependencies.authCookie.name,
   );
+  if (dependencies.userManagementStore)
+    app.use(
+      '/users',
+      createUsersRouter(dependencies.userManagementStore, authenticate),
+    );
   if (dependencies.productStore && dependencies.uploadDirectory) {
     app.use(
       '/products',
@@ -257,6 +266,7 @@ export const app = createApp({
   analyticsRepository: new PrismaAnalyticsRepository(prisma),
   auditRepository: new PrismaAuditRepository(prisma),
   reportsRepository: new PrismaReportsRepository(prisma),
+  userManagementStore: new PrismaUserManagementStore(prisma),
   storeTimezone: env.STORE_TIMEZONE,
   uploadDirectory: path.resolve(env.UPLOAD_DIR),
   readiness: async () => {
