@@ -9,7 +9,7 @@
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  color-scheme: dark;
+  color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -22,10 +22,22 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: #0c0a09;
+  background: #f5f2ed;
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: #fde68a;
+  color: #1c1917;
 }

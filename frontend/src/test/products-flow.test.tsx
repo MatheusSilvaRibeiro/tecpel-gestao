@@ -141,11 +141,11 @@ describe('products frontend', () => {
     mockApi(admin);
     const user = userEvent.setup();
     renderRoute('/products/new');
-    await screen.findByRole('heading', { name: 'Novo produto' });
+    await screen.findByRole('heading', { name: 'Cadastrar produto' });
     await user.click(screen.getByRole('button', { name: 'Salvar produto' }));
     expect(await screen.findByText('Informe o nome.')).toBeVisible();
-    await user.type(screen.getByLabelText('Nome'), 'Kaiak');
-    await user.type(screen.getByLabelText('Preço de venda'), '149.90');
+    await user.type(screen.getByLabelText(/Nome do produto/), 'Kaiak');
+    await user.type(screen.getByLabelText(/Preço de venda/), '149.90');
     await user.click(screen.getByRole('button', { name: 'Salvar produto' }));
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(

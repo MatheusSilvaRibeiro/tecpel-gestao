@@ -1,4 +1,4 @@
-import { Plus, Search } from 'lucide-react';
+import { ImageOff, PackageSearch, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -11,6 +11,12 @@ import { useAuth } from '../hooks/useAuth';
 import { useProducts } from '../hooks/useProducts';
 import { productImageSrc, type ProductType } from '../services/products-api';
 
+const brl = (value: string) =>
+  new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  }).format(Number(value));
+
 export function ProductsPage() {
   const { user } = useAuth();
   const [search, setSearch] = useState('');
@@ -21,43 +27,53 @@ export function ProductsPage() {
     type: type || undefined,
     active,
   });
+
   return (
     <ProductShell>
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm uppercase tracking-widest text-amber-300">
-            Catálogo
+          <p className="text-sm font-semibold text-amber-700">Catálogo</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
+            Produtos
+          </h1>
+          <p className="mt-2 text-stone-500">
+            Encontre preços, disponibilidade e informações de venda em um só
+            lugar.
           </p>
-          <h1 className="mt-2 text-3xl font-bold">Produtos</h1>
         </div>
         {user?.role === 'ADMIN' && (
           <Link className={buttonClass} to="/products/new">
-            <Plus className="mr-2 inline" size={18} />
+            <Plus className="mr-2" size={18} />
             Novo produto
           </Link>
         )}
-      </div>
+      </header>
+
       <section
-        className="mt-7 grid gap-3 rounded-2xl bg-white/[0.03] p-4 sm:grid-cols-3"
+        className="mt-7 grid gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:grid-cols-[minmax(240px,1fr)_180px_160px]"
         aria-label="Filtros"
       >
         <label>
-          <span className="mb-1 block text-sm text-stone-400">Buscar</span>
+          <span className="mb-1.5 block text-sm font-semibold text-stone-700">
+            Buscar produto
+          </span>
           <span className="relative block">
             <Search
-              className="absolute left-3 top-3 text-stone-500"
+              className="absolute left-3.5 top-3.5 text-stone-400"
               size={17}
             />
             <input
-              className={`${fieldClass} pl-9`}
+              className={`${fieldClass} pl-10`}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Nome do produto"
+              placeholder="Nome ou marca"
             />
           </span>
         </label>
         <label>
-          <span className="mb-1 block text-sm text-stone-400">Tipo</span>
+          <span className="mb-1.5 block text-sm font-semibold text-stone-700">
+            Categoria
+          </span>
           <select
             className={fieldClass}
             value={type}
@@ -65,13 +81,15 @@ export function ProductsPage() {
               setType(event.target.value as ProductType | '')
             }
           >
-            <option value="">Todos</option>
-            <option value="PERFUME">Perfume</option>
-            <option value="CREAM">Creme</option>
+            <option value="">Todas</option>
+            <option value="PERFUME">Perfumes</option>
+            <option value="CREAM">Cremes</option>
           </select>
         </label>
         <label>
-          <span className="mb-1 block text-sm text-stone-400">Status</span>
+          <span className="mb-1.5 block text-sm font-semibold text-stone-700">
+            Status
+          </span>
           <select
             className={fieldClass}
             value={active}
@@ -83,66 +101,93 @@ export function ProductsPage() {
           </select>
         </label>
       </section>
+
       {products.isLoading && (
-        <p className="py-16 text-center text-stone-400">
+        <div
+          role="status"
+          className="grid min-h-72 place-items-center text-stone-500"
+        >
           Carregando produtos...
-        </p>
+        </div>
       )}
       {products.isError && (
-        <p
-          role="alert"
-          className="mt-6 rounded-xl bg-red-400/10 p-4 text-red-300"
-        >
+        <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-red-700">
           Não foi possível carregar os produtos.
         </p>
       )}
       {products.data?.length === 0 && (
-        <p className="py-16 text-center text-stone-400">
-          Nenhum produto encontrado.
-        </p>
+        <div className="mt-6 grid min-h-72 place-items-center rounded-2xl border border-dashed border-stone-300 bg-white/60 text-center">
+          <div>
+            <PackageSearch className="mx-auto text-stone-300" size={42} />
+            <p className="mt-3 font-semibold">Nenhum produto encontrado</p>
+            <p className="mt-1 text-sm text-stone-500">
+              Ajuste os filtros ou cadastre um novo item.
+            </p>
+          </div>
+        </div>
       )}
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {products.data?.map((product) => (
-          <li key={product.id}>
-            <Link
-              to={`/products/${product.id}`}
-              className="block overflow-hidden rounded-2xl border border-white/10 bg-stone-950/60 transition hover:-translate-y-0.5 hover:border-amber-300/40"
-            >
-              <div className="grid h-36 place-items-center bg-stone-800">
-                {product.imageUrl ? (
-                  <img
-                    className="h-full w-full object-cover"
-                    src={productImageSrc(product.imageUrl)!}
-                    alt={`Foto de ${product.name}`}
-                  />
-                ) : (
-                  <span className="text-sm text-stone-500">Sem foto</span>
-                )}
-              </div>
-              <div className="p-4">
-                <div className="flex justify-between gap-3">
-                  <div>
-                    <h2 className="font-semibold">{product.name}</h2>
-                    <p className="text-sm text-stone-400">
-                      {product.brand || 'Sem marca'}
-                    </p>
+
+      <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {products.data?.map((product) => {
+          const stockTone =
+            product.currentStock === 0
+              ? 'bg-red-50 text-red-700'
+              : product.currentStock <= 5
+                ? 'bg-amber-50 text-amber-800'
+                : 'bg-emerald-50 text-emerald-700';
+          return (
+            <li key={product.id}>
+              <Link
+                to={`/products/${product.id}`}
+                className="group grid h-full grid-cols-[112px_1fr] overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md sm:grid-cols-1"
+              >
+                <div className="grid min-h-32 place-items-center overflow-hidden bg-stone-100 sm:h-44">
+                  {product.imageUrl ? (
+                    <img
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                      src={productImageSrc(product.imageUrl)!}
+                      alt={`Foto de ${product.name}`}
+                    />
+                  ) : (
+                    <div className="text-center text-stone-400">
+                      <ImageOff className="mx-auto" size={28} />
+                      <span className="mt-2 hidden text-xs sm:block">
+                        Sem foto
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex min-w-0 flex-col p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold uppercase tracking-wide text-stone-400">
+                        {product.brand || 'Sem marca'}
+                      </p>
+                      <h2 className="mt-1 line-clamp-2 font-bold leading-snug">
+                        {product.name}
+                      </h2>
+                    </div>
+                    {!product.active && (
+                      <span className="rounded-full bg-stone-100 px-2 py-1 text-xs text-stone-500">
+                        Inativo
+                      </span>
+                    )}
                   </div>
-                  <span
-                    className={
-                      product.active ? 'text-emerald-300' : 'text-stone-500'
-                    }
-                  >
-                    {product.active ? 'Ativo' : 'Inativo'}
-                  </span>
+                  <div className="mt-auto flex items-end justify-between gap-3 pt-5">
+                    <strong className="text-lg">
+                      {brl(product.salePrice)}
+                    </strong>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${stockTone}`}
+                    >
+                      {product.currentStock} un.
+                    </span>
+                  </div>
                 </div>
-                <div className="mt-4 flex justify-between text-sm">
-                  <span>R$ {product.salePrice.replace('.', ',')}</span>
-                  <strong>{product.currentStock} un.</strong>
-                </div>
-              </div>
-            </Link>
-          </li>
-        ))}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </ProductShell>
   );
