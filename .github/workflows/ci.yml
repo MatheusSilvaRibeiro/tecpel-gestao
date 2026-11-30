@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   quality:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: Checkout
@@ -82,4 +82,6 @@ jobs:
 
       - name: Encerrar stack E2E
         if: always()
+        env:
+          JWT_SECRET: ci-e2e-secret-with-at-least-32-characters
         run: docker compose down --volumes --remove-orphans
