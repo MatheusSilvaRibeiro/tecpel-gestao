@@ -29,3 +29,7 @@ Apresentar indicadores consolidados do negócio, incluindo lucro por produto, co
 ## 7. Deploy
 
 Preparar e publicar a aplicação em ambiente adequado, com configuração segura, observabilidade básica e processo repetível.
+
+## 8. Release 1.0
+
+Concluir gestão de usuários e senhas, testes E2E, homologação responsiva, documentação, versionamento, tag e publicação controlada.

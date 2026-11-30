@@ -1,5 +1,12 @@
 # Regras de negócio conhecidas
 
+## Usuários
+
+- Somente ADMIN cria, lista, altera papel, ativa, desativa ou redefine senha de usuários.
+- Todo usuário autenticado pode trocar a própria senha mediante confirmação da senha atual.
+- Não é permitido retirar o próprio acesso administrativo nem remover o último ADMIN ativo.
+- Senhas têm no mínimo 12 caracteres e nunca são retornadas ou registradas em texto puro.
+
 ## Relatórios
 
 - Todo relatório exige período explícito, limitado a 366 dias e interpretado em `America/Sao_Paulo`.

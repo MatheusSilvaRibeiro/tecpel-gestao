@@ -11,7 +11,7 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -66,3 +66,20 @@ jobs:
 
       - name: Construir imagem de produção do frontend
         run: docker build --target production -f frontend/Dockerfile .
+
+      - name: Instalar Chromium do Playwright
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Subir stack de desenvolvimento para E2E
+        env:
+          JWT_SECRET: ci-e2e-secret-with-at-least-32-characters
+          CORS_ORIGIN: http://127.0.0.1:5173
+          VITE_API_URL: http://127.0.0.1:3333
+        run: docker compose up -d --build --wait
+
+      - name: Testar fluxos críticos E2E
+        run: pnpm test:e2e
+
+      - name: Encerrar stack E2E
+        if: always()
+        run: docker compose down --volumes --remove-orphans

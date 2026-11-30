@@ -10,6 +10,8 @@
 
 Sistema web responsivo para gestão de perfumes e cremes da TecPel. O MVP abrangerá produtos, estoque, vendas, lucro real, dashboard e histórico.
 
+Versão candidata `1.0.0`: o MVP inclui também compras, analytics, auditoria, relatórios e gestão de usuários ADMIN/VENDEDOR.
+
 ## Produtos e estoque
 
 Usuários autenticados acessam `/products`. ADMIN pode cadastrar, editar, desativar e movimentar estoque; VENDEDOR possui acesso somente de consulta. Entradas e ajustes formam o saldo rastreável, sem armazenar uma quantidade duplicada no produto.
@@ -63,7 +65,7 @@ O cliente web deve enviar requests com credenciais. O token não é retornado no
 A rota `/login` autentica pela API e o cookie HttpOnly permanece sob controle do navegador. A sessão é restaurada por `/auth/me` e mantida no cache do TanStack Query, sem armazenar JWT em `localStorage` ou `sessionStorage`.
 
 - `/login`: rota pública exclusiva para usuários sem sessão.
-- `/dashboard`: rota protegida e placeholder da futura área de indicadores.
+- `/dashboard`: rota protegida com indicadores operacionais e financeiros conforme o papel.
 - Logout: encerra a sessão remota, limpa o cache local e retorna ao login.
 
 Para executar os testes do fluxo de autenticação no frontend:
