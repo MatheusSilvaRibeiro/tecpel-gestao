@@ -282,6 +282,81 @@ describe('autenticação no frontend', () => {
       await screen.findByRole('heading', { name: 'Acesse sua conta' }),
     ).toBeVisible();
   });
+
+  it('expõe a conta no mobile e permite alterar a própria senha', async () => {
+    fetchMock.mockImplementation((input) => {
+      const url = String(input);
+      if (url.endsWith('/auth/me'))
+        return jsonResponse({
+          data: { user: admin },
+          message: null,
+          meta: null,
+        });
+      if (url.endsWith('/users/me/password'))
+        return jsonResponse({ data: null, message: null, meta: null });
+      if (url.endsWith('/analytics/insights'))
+        return jsonResponse({
+          data: { insights: [] },
+          message: null,
+          meta: null,
+        });
+      if (url.endsWith('/analytics'))
+        return jsonResponse({
+          data: {
+            mostProfitableProducts: [],
+            staleProducts: [],
+            investedCapital: '0',
+            averageMarginPercent: '0',
+          },
+          message: null,
+          meta: null,
+        });
+      return jsonResponse({
+        data: {
+          today: {
+            revenue: '0',
+            cost: '0',
+            profit: '0',
+            salesCount: 0,
+            averageTicket: '0',
+          },
+          stock: { activeProducts: 0, outOfStock: 0, lowStock: 0 },
+          recentSales: [],
+          revenueLast7Days: [],
+          purchasesMonth: '0',
+        },
+        message: null,
+        meta: null,
+      });
+    });
+    const user = userEvent.setup();
+    renderRoute('/dashboard');
+    await user.click(await screen.findByRole('button', { name: 'Conta' }));
+    expect(screen.getByRole('button', { name: 'Sair da conta' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Alterar senha' }));
+    await user.type(screen.getByLabelText('Senha atual'), 'SenhaAtual@123');
+    await user.type(screen.getByLabelText('Nova senha'), 'NovaSenhaSegura@123');
+    await user.type(
+      screen.getByLabelText('Confirmar nova senha'),
+      'NovaSenhaSegura@123',
+    );
+    await user.click(screen.getByRole('button', { name: 'Alterar senha' }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('/users/me/password'),
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({
+            currentPassword: 'SenhaAtual@123',
+            newPassword: 'NovaSenhaSegura@123',
+          }),
+        }),
+      ),
+    );
+    expect(
+      await screen.findByText('Senha alterada com sucesso.'),
+    ).toBeVisible();
+  });
 });
 
 async function fillLoginFormAfterRender() {

@@ -2,18 +2,22 @@ import {
   BarChart3,
   ClipboardClock,
   FileBarChart,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Package,
   ShoppingCart,
-  Sparkles,
   Truck,
+  UserCircle,
   Users,
 } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
+import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../../hooks/useAuth';
+import { changePassword } from '../../services/users-api';
+import { PasswordDialog } from '../PasswordDialog';
 
 const navigation = [
   { to: '/dashboard', label: 'Visão geral', icon: LayoutDashboard },
@@ -29,6 +33,13 @@ const navigation = [
 export function ProductShell({ children }: PropsWithChildren) {
   const { logout, isLoggingOut, user } = useAuth();
   const navigate = useNavigate();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+
+  async function handleLogout() {
+    await logout();
+    navigate('/login', { replace: true });
+  }
 
   return (
     <main className="min-h-screen bg-[#f5f2ed] text-stone-900 lg:grid lg:grid-cols-[248px_1fr]">
@@ -43,8 +54,54 @@ export function ProductShell({ children }: PropsWithChildren) {
               <span className="text-xs text-stone-400">Gestão inteligente</span>
             </span>
           </NavLink>
-          <Sparkles className="text-amber-300 lg:hidden" size={20} />
+          <button
+            type="button"
+            className="flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm text-stone-200 lg:hidden"
+            aria-expanded={accountOpen}
+            aria-controls="mobile-account-menu"
+            onClick={() => setAccountOpen((open) => !open)}
+          >
+            <UserCircle size={18} />
+            Conta
+          </button>
         </div>
+
+        {accountOpen && (
+          <div
+            id="mobile-account-menu"
+            className="mx-4 mb-4 rounded-2xl border border-white/10 bg-white/5 p-3 lg:hidden"
+          >
+            <div className="mb-3 px-1">
+              <p className="text-sm font-semibold">{user?.name}</p>
+              <p className="text-xs text-stone-400">
+                {user?.role === 'ADMIN' ? 'Administrador' : 'Vendedor'}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className="flex items-center justify-center gap-2 rounded-xl border border-white/10 px-3 py-2.5 text-sm text-stone-200"
+                onClick={() => {
+                  setAccountOpen(false);
+                  setPasswordOpen(true);
+                }}
+              >
+                <KeyRound size={16} />
+                Alterar senha
+              </button>
+              <button
+                type="button"
+                className="flex items-center justify-center gap-2 rounded-xl border border-white/10 px-3 py-2.5 text-sm text-stone-200 disabled:opacity-50"
+                aria-label="Sair da conta"
+                disabled={isLoggingOut}
+                onClick={handleLogout}
+              >
+                <LogOut size={16} />
+                Sair
+              </button>
+            </div>
+          </div>
+        )}
 
         <nav
           className="flex gap-1 overflow-x-auto px-4 pb-4 lg:flex-1 lg:flex-col lg:overflow-visible lg:pb-0"
@@ -77,24 +134,43 @@ export function ProductShell({ children }: PropsWithChildren) {
               {user?.role === 'ADMIN' ? 'Administrador' : 'Vendedor'}
             </p>
           </div>
-          <button
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 p-2 text-xs text-stone-300 hover:bg-white/5 disabled:opacity-50"
-            type="button"
-            disabled={isLoggingOut}
-            onClick={async () => {
-              await logout();
-              navigate('/login', { replace: true });
-            }}
-          >
-            <LogOut size={15} />
-            Sair
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-white/10 p-2 text-xs text-stone-300 hover:bg-white/5"
+              type="button"
+              onClick={() => setPasswordOpen(true)}
+            >
+              <KeyRound size={14} />
+              Senha
+            </button>
+            <button
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-white/10 p-2 text-xs text-stone-300 hover:bg-white/5 disabled:opacity-50"
+              type="button"
+              disabled={isLoggingOut}
+              onClick={handleLogout}
+            >
+              <LogOut size={14} />
+              Sair
+            </button>
+          </div>
         </div>
       </aside>
 
       <div className="min-w-0 px-4 py-6 sm:px-7 lg:px-10 lg:py-9">
         <div className="mx-auto max-w-7xl">{children}</div>
       </div>
+
+      <PasswordDialog
+        open={passwordOpen}
+        title="Alterar minha senha"
+        description="Confirme sua senha atual e escolha uma nova senha segura."
+        submitLabel="Alterar senha"
+        requireCurrentPassword
+        onClose={() => setPasswordOpen(false)}
+        onSubmit={({ currentPassword, newPassword }) =>
+          changePassword(currentPassword ?? '', newPassword)
+        }
+      />
     </main>
   );
 }

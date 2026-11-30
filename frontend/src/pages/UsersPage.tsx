@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, RefreshCw, UserPlus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { PasswordDialog } from '../components/PasswordDialog';
 import {
   ProductShell,
   buttonClass,
@@ -34,6 +35,12 @@ export function UsersPage() {
   });
   const [message, setMessage] = useState('');
   const [password, setPassword] = useState(generatePassword);
+  const [resetTarget, setResetTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+  const [resetPasswordValue, setResetPasswordValue] =
+    useState(generatePassword);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -203,11 +210,10 @@ export function UsersPage() {
                       </button>
                       <button
                         className="underline"
+                        aria-label={`Redefinir senha de ${user.name}`}
                         onClick={() => {
-                          const password = window.prompt(
-                            'Nova senha (12+ caracteres)',
-                          );
-                          if (password) reset.mutate({ id: user.id, password });
+                          setResetPasswordValue(generatePassword());
+                          setResetTarget({ id: user.id, name: user.name });
                         }}
                       >
                         Redefinir senha
@@ -220,6 +226,22 @@ export function UsersPage() {
           </div>
         )}
       </section>
+      <PasswordDialog
+        open={Boolean(resetTarget)}
+        title={`Redefinir senha de ${resetTarget?.name ?? ''}`}
+        description="Gere uma senha temporária, copie e entregue por um canal seguro."
+        submitLabel="Redefinir senha"
+        generatedPassword={resetPasswordValue}
+        onGenerate={() => setResetPasswordValue(generatePassword())}
+        onClose={() => setResetTarget(null)}
+        onSubmit={async ({ newPassword }) => {
+          if (!resetTarget) return;
+          await reset.mutateAsync({
+            id: resetTarget.id,
+            password: newPassword,
+          });
+        }}
+      />
     </ProductShell>
   );
 }
