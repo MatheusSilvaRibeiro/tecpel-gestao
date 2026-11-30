@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Copy, RefreshCw, UserPlus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
   ProductShell,
@@ -32,6 +33,7 @@ export function UsersPage() {
       resetPassword(id, password),
   });
   const [message, setMessage] = useState('');
+  const [password, setPassword] = useState(generatePassword);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -41,23 +43,29 @@ export function UsersPage() {
       username: String(data.get('username')),
       email: String(data.get('email')),
       role: data.get('role') as 'ADMIN' | 'VENDEDOR',
-      password: String(data.get('password')),
+      password,
     });
     form.reset();
-    setMessage('Usuário criado com sucesso.');
+    setMessage(`Usuário criado. Entregue a senha inicial: ${password}`);
+    setPassword(generatePassword());
   };
   return (
     <ProductShell>
       <section className="space-y-6">
-        <div>
-          <p className="text-sm uppercase tracking-widest text-amber-300">
-            Administração
-          </p>
-          <h1 className="text-3xl font-bold">Usuários</h1>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-amber-700">
+              Equipe e acesso
+            </p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight">Usuários</h1>
+            <p className="mt-2 text-stone-500">
+              Crie acessos e defina o que cada pessoa pode visualizar.
+            </p>
+          </div>
         </div>
         <form
           onSubmit={submit}
-          className="grid gap-3 rounded-2xl border border-white/10 p-4 md:grid-cols-3"
+          className="grid gap-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm md:grid-cols-2 xl:grid-cols-3"
         >
           <input
             className={fieldClass}
@@ -91,13 +99,46 @@ export function UsersPage() {
             placeholder="Senha inicial (12+ caracteres)"
             required
             minLength={12}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
           />
-          <button className={buttonClass} disabled={create.isPending}>
-            Criar usuário
-          </button>
+          <div className="flex gap-2">
+            <button
+              className="rounded-xl border border-stone-200 px-3 text-stone-600 hover:bg-stone-50"
+              type="button"
+              title="Gerar outra senha"
+              aria-label="Gerar outra senha"
+              onClick={() => setPassword(generatePassword())}
+            >
+              <RefreshCw size={17} />
+            </button>
+            <button
+              className="rounded-xl border border-stone-200 px-3 text-stone-600 hover:bg-stone-50"
+              type="button"
+              title="Copiar senha inicial"
+              aria-label="Copiar senha inicial"
+              onClick={() => void navigator.clipboard?.writeText(password)}
+            >
+              <Copy size={17} />
+            </button>
+            <button
+              className={`${buttonClass} flex-1`}
+              disabled={create.isPending}
+            >
+              <UserPlus className="mr-2" size={18} />
+              {create.isPending ? 'Criando...' : 'Criar usuário'}
+            </button>
+          </div>
+          <p className="text-xs text-stone-500 md:col-span-2 xl:col-span-3">
+            Uma senha forte já vem preenchida. Copie e entregue ao novo usuário
+            por um canal seguro.
+          </p>
         </form>
         {message && (
-          <p role="status" className="text-emerald-300">
+          <p
+            role="status"
+            className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800"
+          >
             {message}
           </p>
         )}
@@ -106,7 +147,7 @@ export function UsersPage() {
         ) : users.isError ? (
           <p role="alert">Não foi possível carregar os usuários.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white p-2 shadow-sm">
             <table className="w-full text-left">
               <thead>
                 <tr className="text-stone-400">
@@ -119,7 +160,7 @@ export function UsersPage() {
               </thead>
               <tbody>
                 {users.data?.map((user) => (
-                  <tr key={user.id} className="border-t border-white/10">
+                  <tr key={user.id} className="border-t border-stone-100">
                     <td className="p-3">
                       {user.name}
                       <br />
@@ -180,5 +221,15 @@ export function UsersPage() {
         )}
       </section>
     </ProductShell>
+  );
+}
+
+function generatePassword() {
+  const alphabet =
+    'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+  const values = new Uint32Array(16);
+  crypto.getRandomValues(values);
+  return Array.from(values, (value) => alphabet[value % alphabet.length]).join(
+    '',
   );
 }
