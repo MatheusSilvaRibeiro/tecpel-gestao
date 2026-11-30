@@ -2,12 +2,17 @@ node_modules/
 node_modules_incomplete/
 dist/
 coverage/
+playwright-report/
+test-results/
 *.tsbuildinfo
 .env
 .env.*
 !.env.example
 *.log
+backups/
 .DS_Store
 .idea/
 .vscode/
 backend/prisma/dev.db*
+backend/uploads/products/*
+!backend/uploads/products/.gitkeep

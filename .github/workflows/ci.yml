@@ -10,8 +10,8 @@ permissions:
 
 jobs:
   quality:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,14 +30,58 @@ jobs:
       - name: Instalar dependências
         run: pnpm install --frozen-lockfile
 
+      - name: Gerar Prisma Client
+        run: pnpm --filter @tecpel/backend prisma:generate
+
       - name: Verificar lint
         run: pnpm lint
 
       - name: Testar backend
         run: pnpm --filter @tecpel/backend test
 
+      - name: Testar frontend
+        run: pnpm --filter @tecpel/frontend test
+
+      - name: Testar integração com PostgreSQL
+        run: pnpm --filter @tecpel/backend test:integration
+
       - name: Compilar backend
         run: pnpm --filter @tecpel/backend build
 
       - name: Compilar frontend
         run: pnpm --filter @tecpel/frontend build
+
+      - name: Validar Docker Compose de produção
+        env:
+          POSTGRES_DB: tecpel_ci
+          POSTGRES_USER: tecpel_ci
+          POSTGRES_PASSWORD: ci-only-password
+          DATABASE_URL: postgresql://tecpel_ci:ci-only-password@postgres:5432/tecpel_ci?schema=public
+          JWT_SECRET: ci-only-secret-with-at-least-32-characters
+          CORS_ORIGIN: https://tecpel.invalid
+        run: docker compose -f docker-compose.prod.yml config --quiet
+
+      - name: Construir imagem de produção do backend
+        run: docker build --target production -f backend/Dockerfile .
+
+      - name: Construir imagem de produção do frontend
+        run: docker build --target production -f frontend/Dockerfile .
+
+      - name: Instalar Chromium do Playwright
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Subir stack de desenvolvimento para E2E
+        env:
+          JWT_SECRET: ci-e2e-secret-with-at-least-32-characters
+          CORS_ORIGIN: http://127.0.0.1:5173
+          VITE_API_URL: http://127.0.0.1:3333
+        run: docker compose up -d --build --wait
+
+      - name: Testar fluxos críticos E2E
+        run: pnpm test:e2e
+
+      - name: Encerrar stack E2E
+        if: always()
+        env:
+          JWT_SECRET: ci-e2e-secret-with-at-least-32-characters
+        run: docker compose down --volumes --remove-orphans
