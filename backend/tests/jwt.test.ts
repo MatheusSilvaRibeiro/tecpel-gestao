@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import jwt from 'jsonwebtoken';
 
 import {
   InvalidAuthTokenError,
@@ -29,6 +30,17 @@ describe('JWT', () => {
     const token = tokens.sign('user-id');
 
     await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(() => tokens.verify(token)).toThrow(InvalidAuthTokenError);
+  });
+
+  it('rejeita token assinado com algoritmo diferente do permitido', () => {
+    const tokens = createTokenService({ secret, expiresIn: '8h' });
+    const token = jwt.sign({}, secret, {
+      algorithm: 'HS384',
+      subject: 'user-id',
+      expiresIn: '8h',
+    });
 
     expect(() => tokens.verify(token)).toThrow(InvalidAuthTokenError);
   });

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -89,5 +89,32 @@ describe('users frontend', () => {
         expect.objectContaining({ method: 'PATCH' }),
       ),
     );
+  });
+
+  it('resets a password through the secure dialog', async () => {
+    const user = userEvent.setup();
+    renderUsers();
+    await screen.findByText('Vendedora');
+    await user.click(
+      screen.getByRole('button', { name: 'Redefinir senha de Vendedora' }),
+    );
+    const dialog = screen.getByRole('dialog', {
+      name: 'Redefinir senha de Vendedora',
+    });
+    expect(
+      (within(dialog).getByLabelText('Nova senha') as HTMLInputElement).value,
+    ).toHaveLength(16);
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Redefinir senha' }),
+    );
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('/users/s/reset-password'),
+        expect.objectContaining({ method: 'POST' }),
+      ),
+    );
+    expect(
+      await within(dialog).findByText('Senha alterada com sucesso.'),
+    ).toBeVisible();
   });
 });

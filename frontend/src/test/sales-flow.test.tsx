@@ -131,7 +131,7 @@ describe('sales frontend', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Estoque insuficiente. Disponível: 2 unidades.',
     );
-    expect(screen.getByText('Adicione produtos ao carrinho.')).toBeVisible();
+    expect(screen.getByText('Carrinho vazio')).toBeVisible();
   });
   it('calculates subtotal and total and creates a sale', async () => {
     mockApi();

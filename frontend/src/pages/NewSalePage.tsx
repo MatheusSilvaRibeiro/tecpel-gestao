@@ -1,9 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import { Minus, Plus } from 'lucide-react';
+import {
+  ArrowLeft,
+  PackageOpen,
+  Plus,
+  ReceiptText,
+  ShoppingBag,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import {
   ProductShell,
@@ -23,7 +30,12 @@ interface CartItem {
   unitPrice: string;
   available: number;
 }
-const currency = (value: number) => value.toFixed(2).replace('.', ',');
+
+const brl = (value: number) =>
+  new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  }).format(value);
 
 export function NewSalePage() {
   const navigate = useNavigate();
@@ -73,6 +85,7 @@ export function NewSalePage() {
     setProductId('');
     setQuantity(1);
   }
+
   function changePrice(index: number, value: string) {
     setCart((current) =>
       current.map((item, itemIndex) =>
@@ -80,6 +93,7 @@ export function NewSalePage() {
       ),
     );
   }
+
   const submit = form.handleSubmit((values) =>
     mutation.mutate({
       paymentMethod: values.paymentMethod,
@@ -91,124 +105,231 @@ export function NewSalePage() {
     }),
   );
 
+  const invalidPrice = cart.some(
+    (item) =>
+      !/^\d{1,8}(\.\d{1,2})?$/.test(item.unitPrice) ||
+      Number(item.unitPrice) <= 0,
+  );
+
   return (
     <ProductShell>
-      <p className="text-sm uppercase tracking-widest text-amber-300">Caixa</p>
-      <h1 className="mt-2 text-3xl font-bold">Nova venda</h1>
-      <section className="mt-7 grid gap-3 rounded-2xl bg-white/[0.03] p-4 sm:grid-cols-[1fr_8rem_auto] sm:items-end">
-        <label>
-          <span className="mb-1 block text-sm text-stone-400">Produto</span>
-          <select
-            aria-label="Produto"
-            className={fieldClass}
-            value={productId}
-            onChange={(event) => setProductId(event.target.value)}
-          >
-            <option value="">Selecione</option>
-            {products.data
-              ?.filter(
-                (product) =>
-                  !cart.some((item) => item.productId === product.id),
-              )
-              .map((product) => (
-                <option value={product.id} key={product.id}>
-                  {product.name} — R$ {product.salePrice.replace('.', ',')} —{' '}
-                  {product.currentStock} un.
-                </option>
-              ))}
-          </select>
-        </label>
-        <label>
-          <span className="mb-1 block text-sm text-stone-400">Quantidade</span>
-          <input
-            aria-label="Quantidade"
-            className={fieldClass}
-            type="number"
-            min="1"
-            value={quantity}
-            onChange={(event) => setQuantity(Number(event.target.value))}
-          />
-        </label>
-        <button
-          className={buttonClass}
-          type="button"
-          onClick={addItem}
-          disabled={!selected || quantity < 1}
+      <header className="mb-7 flex items-start gap-4">
+        <Link
+          to="/sales"
+          className="mt-1 grid size-10 shrink-0 place-items-center rounded-xl border border-stone-200 bg-white text-stone-600 shadow-sm hover:text-stone-950"
+          aria-label="Voltar"
         >
-          <Plus className="mr-1 inline" size={17} />
-          Adicionar
-        </button>
-        {selected && (
-          <p className="text-sm text-stone-400 sm:col-span-3">
-            Estoque disponível: {selected.currentStock} unidades.
+          <ArrowLeft size={19} />
+        </Link>
+        <div>
+          <p className="text-sm font-semibold text-amber-700">
+            Frente de caixa
           </p>
-        )}
-        {stockError && (
-          <p role="alert" className="text-sm text-red-300 sm:col-span-3">
-            {stockError}
+          <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
+            Nova venda
+          </h1>
+          <p className="mt-2 text-stone-500">
+            Monte o pedido, confira o total e finalize em poucos passos.
           </p>
-        )}
-      </section>
-      <form className="mt-6" onSubmit={submit}>
-        <div className="overflow-x-auto rounded-2xl border border-white/10">
-          <table className="w-full min-w-[560px] text-left">
-            <thead>
-              <tr className="text-stone-400">
-                <th className="p-4">Produto</th>
-                <th>Qtd.</th>
-                <th>Preço</th>
-                <th>Subtotal</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {cart.map((item, index) => (
-                <tr className="border-t border-white/10" key={item.productId}>
-                  <td className="p-4">{item.name}</td>
-                  <td>{item.quantity}</td>
-                  <td>
-                    {user?.role === 'ADMIN' ? (
-                      <input
-                        aria-label={`Preço de ${item.name}`}
-                        className={`${fieldClass} w-32`}
-                        value={item.unitPrice}
-                        onChange={(event) =>
-                          changePrice(index, event.target.value)
-                        }
-                      />
-                    ) : (
-                      `R$ ${item.unitPrice.replace('.', ',')}`
-                    )}
-                  </td>
-                  <td>
-                    R$ {currency(Number(item.unitPrice || 0) * item.quantity)}
-                  </td>
-                  <td>
-                    <button
-                      aria-label={`Remover ${item.name}`}
-                      type="button"
-                      onClick={() =>
-                        setCart((current) =>
-                          current.filter((_, itemIndex) => itemIndex !== index),
-                        )
-                      }
-                    >
-                      <Minus size={18} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {cart.length === 0 && (
-            <p className="p-8 text-center text-stone-400">
-              Adicione produtos ao carrinho.
-            </p>
-          )}
         </div>
-        <div className="mt-6 ml-auto grid max-w-sm gap-4">
-          <label>
-            <span className="mb-1 block text-sm text-stone-400">
+      </header>
+
+      <form
+        className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]"
+        onSubmit={submit}
+      >
+        <div className="space-y-6">
+          <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
+            <div className="mb-5 flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-xl bg-amber-100 text-amber-800">
+                <PackageOpen size={20} />
+              </span>
+              <div>
+                <h2 className="font-bold">Adicionar produto</h2>
+                <p className="text-sm text-stone-500">
+                  Preço e estoque aparecem antes da inclusão.
+                </p>
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_112px_auto] sm:items-end">
+              <label>
+                <span className="mb-1.5 block text-sm font-semibold">
+                  Produto
+                </span>
+                <select
+                  aria-label="Produto"
+                  className={fieldClass}
+                  value={productId}
+                  onChange={(event) => {
+                    setProductId(event.target.value);
+                    setStockError('');
+                  }}
+                >
+                  <option value="">Selecione um produto</option>
+                  {products.data
+                    ?.filter(
+                      (product) =>
+                        !cart.some((item) => item.productId === product.id),
+                    )
+                    .map((product) => (
+                      <option value={product.id} key={product.id}>
+                        {product.name} — {brl(Number(product.salePrice))} —{' '}
+                        {product.currentStock} un.
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                <span className="mb-1.5 block text-sm font-semibold">
+                  Quantidade
+                </span>
+                <input
+                  aria-label="Quantidade"
+                  className={fieldClass}
+                  type="number"
+                  min="1"
+                  value={quantity}
+                  onChange={(event) => setQuantity(Number(event.target.value))}
+                />
+              </label>
+              <button
+                className={buttonClass}
+                type="button"
+                onClick={addItem}
+                disabled={!selected || quantity < 1}
+              >
+                <Plus className="mr-2" size={17} />
+                Adicionar
+              </button>
+            </div>
+            {selected && (
+              <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 rounded-xl bg-stone-50 px-4 py-3 text-sm">
+                <span>
+                  <span className="text-stone-500">Preço:</span>{' '}
+                  <strong>{brl(Number(selected.salePrice))}</strong>
+                </span>
+                <span>
+                  <span className="text-stone-500">Disponível:</span>{' '}
+                  <strong>{selected.currentStock} unidades</strong>
+                </span>
+              </div>
+            )}
+            {stockError && (
+              <p
+                role="alert"
+                className="mt-3 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700"
+              >
+                {stockError}
+              </p>
+            )}
+          </section>
+
+          <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+            <div className="flex items-center justify-between border-b border-stone-100 px-5 py-4">
+              <div>
+                <h2 className="font-bold">Itens da venda</h2>
+                <p className="text-sm text-stone-500">
+                  {cart.length} {cart.length === 1 ? 'produto' : 'produtos'} no
+                  carrinho
+                </p>
+              </div>
+              <ShoppingBag className="text-stone-300" size={24} />
+            </div>
+            {cart.length === 0 ? (
+              <div className="grid min-h-52 place-items-center px-5 text-center">
+                <div>
+                  <ShoppingBag className="mx-auto text-stone-300" size={36} />
+                  <p className="mt-3 font-semibold">Carrinho vazio</p>
+                  <p className="mt-1 text-sm text-stone-500">
+                    Selecione o primeiro produto acima.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <ul className="divide-y divide-stone-100">
+                {cart.map((item, index) => (
+                  <li
+                    className="grid gap-3 p-4 sm:grid-cols-[1fr_auto_auto] sm:items-center sm:p-5"
+                    key={item.productId}
+                  >
+                    <div>
+                      <p className="font-semibold">{item.name}</p>
+                      <p className="mt-1 text-xs text-stone-500">
+                        {item.available} unidades disponíveis
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 text-sm">
+                      <span className="rounded-lg bg-stone-100 px-2.5 py-1.5 font-semibold">
+                        {item.quantity} un.
+                      </span>
+                      {user?.role === 'ADMIN' ? (
+                        <label>
+                          <span className="sr-only">Preço de {item.name}</span>
+                          <input
+                            aria-label={`Preço de ${item.name}`}
+                            className={`${fieldClass} w-32`}
+                            value={item.unitPrice}
+                            onChange={(event) =>
+                              changePrice(index, event.target.value)
+                            }
+                          />
+                        </label>
+                      ) : (
+                        <span>{brl(Number(item.unitPrice))}</span>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-4 sm:justify-end">
+                      <strong>
+                        {brl(Number(item.unitPrice || 0) * item.quantity)}
+                      </strong>
+                      <button
+                        className="grid size-9 place-items-center rounded-lg text-stone-400 hover:bg-red-50 hover:text-red-600"
+                        aria-label={`Remover ${item.name}`}
+                        type="button"
+                        onClick={() =>
+                          setCart((current) =>
+                            current.filter(
+                              (_, itemIndex) => itemIndex !== index,
+                            ),
+                          )
+                        }
+                      >
+                        <Trash2 size={17} />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <aside className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm xl:sticky xl:top-8">
+          <div className="flex items-center gap-3 border-b border-stone-100 pb-5">
+            <span className="grid size-10 place-items-center rounded-xl bg-stone-950 text-white">
+              <ReceiptText size={19} />
+            </span>
+            <div>
+              <h2 className="font-bold">Resumo da venda</h2>
+              <p className="text-sm text-stone-500">
+                Confira antes de finalizar
+              </p>
+            </div>
+          </div>
+          <dl className="space-y-3 border-b border-stone-100 py-5 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-stone-500">Itens</dt>
+              <dd>{cart.reduce((sum, item) => sum + item.quantity, 0)}</dd>
+            </div>
+            <div className="flex items-end justify-between gap-4">
+              <dt className="text-stone-500">Total</dt>
+              <dd className="text-2xl font-black tracking-tight">
+                {brl(total)}
+              </dd>
+            </div>
+          </dl>
+          <label className="mt-5 block">
+            <span className="mb-1.5 block text-sm font-semibold">
               Forma de pagamento
             </span>
             <select
@@ -223,32 +344,26 @@ export function NewSalePage() {
               <option value="OTHER">Outro</option>
             </select>
           </label>
-          <p className="flex justify-between text-xl">
-            <span>Total</span>
-            <strong>R$ {currency(total)}</strong>
-          </p>
           {mutation.isError && (
-            <p role="alert" className="text-red-300">
+            <p
+              role="alert"
+              className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700"
+            >
               {mutation.error instanceof ApiError
                 ? mutation.error.message
                 : 'Não foi possível registrar a venda.'}
             </p>
           )}
           <button
-            className={buttonClass}
-            disabled={
-              cart.length === 0 ||
-              mutation.isPending ||
-              cart.some(
-                (item) =>
-                  !/^\d{1,8}(\.\d{1,2})?$/.test(item.unitPrice) ||
-                  Number(item.unitPrice) <= 0,
-              )
-            }
+            className={`${buttonClass} mt-5 w-full`}
+            disabled={cart.length === 0 || mutation.isPending || invalidPrice}
           >
             {mutation.isPending ? 'Finalizando...' : 'Finalizar venda'}
           </button>
-        </div>
+          <p className="mt-3 text-center text-xs text-stone-400">
+            O estoque será baixado automaticamente.
+          </p>
+        </aside>
       </form>
     </ProductShell>
   );

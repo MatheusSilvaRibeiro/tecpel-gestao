@@ -13,16 +13,21 @@ interface TokenConfig {
 }
 
 export function createTokenService(config: TokenConfig): TokenService {
+  const algorithm: SignOptions['algorithm'] = 'HS256';
+
   return {
     sign(userId) {
       return jwt.sign({}, config.secret, {
+        algorithm,
         subject: userId,
         expiresIn: config.expiresIn as SignOptions['expiresIn'],
       });
     },
     verify(token) {
       try {
-        const payload = jwt.verify(token, config.secret);
+        const payload = jwt.verify(token, config.secret, {
+          algorithms: [algorithm],
+        });
         if (typeof payload === 'string' || !payload.sub) {
           throw new InvalidAuthTokenError();
         }
