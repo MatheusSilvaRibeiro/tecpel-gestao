@@ -20,9 +20,9 @@ Sem um registro central, é difícil saber rapidamente quais produtos estão dis
 - Manter histórico consultável das operações.
 - Permitir que administradores identifiquem quem realizou cada alteração relevante e o que mudou.
 
-## Fora da Sprint 0
+## Escopo da versão 1.0
 
-Esta sprint entrega somente a fundação técnica. Autenticação, usuários, produtos, estoque, vendas, cálculos financeiros, dashboard e relatórios serão implementados nas próximas sprints.
+A primeira versão entrega autenticação, gestão de usuários, produtos, estoque rastreável, compras, vendas, cálculos financeiros, dashboard, analytics, auditoria e relatórios. Clientes, devoluções, cancelamentos, metas, nota fiscal e integrações de mensagem permanecem fora deste release.
 
 ## Princípios
 
