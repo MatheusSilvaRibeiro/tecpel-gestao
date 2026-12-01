@@ -143,6 +143,7 @@ O PostgreSQL não publica porta na stack de produção. HTTPS e certificados dev
 - [Regras de negócio](docs/business-rules.md)
 - [Padrões de desenvolvimento](docs/standards.md)
 - [Deploy e operação](docs/DEPLOYMENT.md)
+- [Política de segurança](SECURITY.md)
 - [Checklist de release](docs/RELEASE_CHECKLIST.md)
 - [Como contribuir](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)

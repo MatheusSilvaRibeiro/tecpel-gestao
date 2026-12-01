@@ -13,7 +13,7 @@ Internet -> HTTPS/reverse proxy -> Nginx (SPA + /api) -> Express -> PostgreSQL
                                       +-----------------------> product_uploads
 ```
 
-HTTPS e certificados pertencem ao proxy/provedor externo. `TRUST_PROXY_HOPS=1` é adequado quando existe exatamente um proxy confiável entre cliente e Express; ajuste somente conforme a topologia real. O PostgreSQL não publica porta no Compose de produção.
+HTTPS e certificados pertencem ao proxy/provedor externo. `TRUST_PROXY_HOPS=1` é adequado quando existe exatamente um proxy confiável entre cliente e Express; ajuste somente conforme a topologia real. O PostgreSQL não publica porta no Compose de produção. HSTS deve ser configurado no proxy que encerra TLS somente depois de confirmar que o domínio e os subdomínios relevantes operam exclusivamente por HTTPS.
 
 ## Antes do primeiro deploy
 
@@ -88,6 +88,6 @@ Migrations não são assumidas como reversíveis. Para rollback do código, volt
 
 ## Segurança e limitações
 
-Em produção, o cookie é HttpOnly, Secure e SameSite=Strict; em desenvolvimento permanece HttpOnly, sem Secure e SameSite=Lax. CORS aceita apenas `CORS_ORIGIN`. O JSON tem limite configurável, uploads preservam seu limite e validação existentes, e Helmet fornece headers básicos. Logs JSON contêm método, caminho, status, duração e request id, mas nunca corpo, cookie, Authorization ou JWT. Erros inesperados recebem resposta genérica sem stack.
+Em produção, o cookie é HttpOnly, Secure e SameSite=Strict; em desenvolvimento permanece HttpOnly, sem Secure e SameSite=Lax. CORS aceita apenas `CORS_ORIGIN`. O JWT é assinado e validado exclusivamente com HS256. O JSON tem limite configurável, uploads preservam seu limite e validação existentes, e Helmet protege as respostas da API. O Nginx adiciona CSP, proteção contra framing, `nosniff`, política de referência e restrição de recursos do navegador também à SPA. Logs JSON contêm método, caminho, status, duração e request id, mas nunca corpo, cookie, Authorization ou JWT. Erros inesperados recebem resposta genérica sem stack.
 
-O rate limit de login é local à memória do processo. Ele é adequado à implantação atual de uma instância; uma futura escala horizontal exigirá armazenamento compartilhado. Backups, TLS, monitoramento externo, rotação de logs e alertas dependem da operação do ambiente e continuam sob responsabilidade do mantenedor.
+O rate limit de login é local à memória do processo, expõe headers de limite/reset e remove janelas expiradas. Ele é adequado à implantação atual de uma instância; uma futura escala horizontal exigirá armazenamento compartilhado. Backups, TLS, HSTS, proteção de borda contra tráfego volumétrico, monitoramento externo, rotação de logs e alertas dependem da operação do ambiente e continuam sob responsabilidade do mantenedor.

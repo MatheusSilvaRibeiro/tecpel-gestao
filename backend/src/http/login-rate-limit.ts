@@ -16,9 +16,20 @@ export function createLoginRateLimit(
 ): RequestHandler {
   const clients = new Map<string, ClientWindow>();
   const now = options.now ?? Date.now;
+  let nextCleanupAt = now() + options.windowMs;
 
   return (request, response, next) => {
     const currentTime = now();
+
+    if (currentTime >= nextCleanupAt) {
+      for (const [clientKey, clientWindow] of clients) {
+        if (clientWindow.resetAt <= currentTime) {
+          clients.delete(clientKey);
+        }
+      }
+      nextCleanupAt = currentTime + options.windowMs;
+    }
+
     const key = request.ip ?? request.socket.remoteAddress ?? 'unknown';
     const current = clients.get(key);
     const window =
@@ -29,6 +40,10 @@ export function createLoginRateLimit(
     window.count += 1;
     clients.set(key, window);
     response.setHeader('RateLimit-Limit', String(options.max));
+    response.setHeader(
+      'RateLimit-Remaining',
+      String(Math.max(options.max - window.count, 0)),
+    );
     response.setHeader(
       'RateLimit-Reset',
       String(Math.ceil(window.resetAt / 1000)),
