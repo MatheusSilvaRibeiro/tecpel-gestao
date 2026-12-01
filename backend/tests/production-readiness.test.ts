@@ -116,6 +116,9 @@ describe('production readiness', () => {
       .send({ username: 'x', password: 'x' });
     expect(blocked.status).toBe(429);
     expect(blocked.body.error.code).toBe('TOO_MANY_LOGIN_ATTEMPTS');
+    expect(blocked.headers['ratelimit-limit']).toBe('2');
+    expect(blocked.headers['ratelimit-remaining']).toBe('0');
+    expect(blocked.headers['retry-after']).toBeDefined();
     expect((await request(application).get('/health')).status).toBe(200);
   });
 
