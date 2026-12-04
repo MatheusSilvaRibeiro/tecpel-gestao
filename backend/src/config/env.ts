@@ -15,6 +15,7 @@ const envSchema = z
       .regex(/^\d+[smhd]$/)
       .default('8h'),
     AUTH_COOKIE_NAME: z.string().min(1).default('tecpel_auth'),
+    AUTH_COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('strict'),
     CORS_ORIGIN: z.url().default('http://localhost:5173'),
     STORE_TIMEZONE: z.string().min(1).default('America/Sao_Paulo'),
     UPLOAD_DIR: z.string().min(1).default('uploads/products'),
@@ -37,6 +38,17 @@ const envSchema = z
         code: 'custom',
         path: ['CORS_ORIGIN'],
         message: 'CORS_ORIGIN não pode conter wildcard em produção',
+      });
+    }
+
+    if (
+      value.NODE_ENV !== 'production' &&
+      value.AUTH_COOKIE_SAME_SITE === 'none'
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['AUTH_COOKIE_SAME_SITE'],
+        message: 'SameSite=None exige cookie Secure e ambiente de produção',
       });
     }
   });

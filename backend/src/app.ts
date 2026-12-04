@@ -58,7 +58,7 @@ interface AppDependencies {
     name: string;
     maxAgeMs: number;
     secure?: boolean;
-    sameSite?: 'lax' | 'strict';
+    sameSite?: 'lax' | 'strict' | 'none';
   };
   productStore?: ProductStore;
   uploadDirectory?: string;
@@ -138,6 +138,26 @@ export function createApp(dependencies: AppDependencies) {
       credentials: true,
     }),
   );
+  app.use((request, response, next) => {
+    const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
+    const requestOrigin = request.get('origin');
+
+    if (
+      safeMethods.has(request.method) ||
+      requestOrigin === undefined ||
+      requestOrigin === allowedOrigin
+    ) {
+      next();
+      return;
+    }
+
+    response.status(403).json({
+      error: {
+        code: 'ORIGIN_NOT_ALLOWED',
+        message: 'Origem não permitida.',
+      },
+    });
+  });
   if (dependencies.logger) app.use(createRequestLogger(dependencies.logger));
   app.use(express.json({ limit: dependencies.jsonBodyLimit ?? '100kb' }));
   app.use(cookieParser());
@@ -257,7 +277,7 @@ export const app = createApp({
     name: env.AUTH_COOKIE_NAME,
     maxAgeMs: durationToMilliseconds(env.JWT_EXPIRES_IN),
     secure: env.NODE_ENV === 'production',
-    sameSite: env.NODE_ENV === 'production' ? 'strict' : 'lax',
+    sameSite: env.NODE_ENV === 'production' ? env.AUTH_COOKIE_SAME_SITE : 'lax',
   },
   productStore: new PrismaProductStore(prisma),
   saleStore: new PrismaSaleStore(prisma),
