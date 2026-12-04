@@ -64,6 +64,22 @@ describe('production readiness', () => {
     expect(rejected.headers['access-control-allow-origin']).toBeUndefined();
   });
 
+  it('rejeita operação de escrita enviada por origem diferente', async () => {
+    const application = testApp({
+      userStore,
+      tokenService: tokens,
+      authCookie: { name: 'auth', maxAgeMs: 1000 },
+      corsOrigin: 'https://app.example',
+    });
+
+    const response = await request(application)
+      .post('/auth/logout')
+      .set('Origin', 'https://malicious.example');
+
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe('ORIGIN_NOT_ALLOWED');
+  });
+
   it('configura cookie seguro e SameSite estrito', async () => {
     const passwordHash = await hashPassword('Admin@123');
     const store: UserStore = {

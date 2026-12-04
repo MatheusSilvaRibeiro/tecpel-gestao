@@ -11,7 +11,7 @@ export interface AuthCookieConfig {
   name: string;
   maxAgeMs: number;
   secure?: boolean;
-  sameSite?: 'lax' | 'strict';
+  sameSite?: 'lax' | 'strict' | 'none';
 }
 
 const loginSchema = z.object({

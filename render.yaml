@@ -1,0 +1,49 @@
+services:
+  - type: web
+    name: tecpel-api
+    runtime: docker
+    repo: https://github.com/MatheusSilvaRibeiro/tecpel-gestao
+    branch: main
+    region: ohio
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: checksPass
+    healthCheckPath: /ready
+    maxShutdownDelaySeconds: 30
+    preDeployCommand: /bin/sh -c 'DATABASE_URL="$MIGRATION_DATABASE_URL" /app/backend/node_modules/.bin/prisma migrate deploy --schema=/app/backend/prisma/schema.prisma'
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 8h
+      - key: AUTH_COOKIE_NAME
+        value: __Host-tecpel_auth
+      - key: AUTH_COOKIE_SAME_SITE
+        value: none
+      - key: CORS_ORIGIN
+        sync: false
+      - key: STORE_TIMEZONE
+        value: America/Sao_Paulo
+      - key: UPLOAD_DIR
+        value: /app/backend/uploads/products
+      - key: APP_VERSION
+        value: 1.0.0
+      - key: JSON_BODY_LIMIT
+        value: 100kb
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      - key: LOGIN_RATE_LIMIT_WINDOW_MS
+        value: '900000'
+      - key: LOGIN_RATE_LIMIT_MAX
+        value: '5'
+    disk:
+      name: product-uploads
+      mountPath: /app/backend/uploads
+      sizeGB: 1

@@ -48,6 +48,40 @@ docker compose --env-file .env.production -f docker-compose.prod.yml --profile t
 
 Não execute `prisma:seed` em produção; o próprio seed recusa `NODE_ENV=production`.
 
+## Deploy gerenciado: Neon, Render e Vercel
+
+A implantação pública da v1 usa três responsabilidades separadas:
+
+```text
+Vercel (React/Vite) -> Render (Express/Prisma) -> Neon (PostgreSQL)
+                                  |
+                                  +-> Render Persistent Disk (uploads)
+```
+
+O projeto Neon `tecpel-gestao-prod` usa PostgreSQL 17 em `aws-us-east-2`. O serviço Render deve permanecer na região `ohio` para manter API e banco próximos. No Render Blueprint, `DATABASE_URL` recebe a conexão **pooled** usada pela aplicação e `MIGRATION_DATABASE_URL` recebe a conexão **direct** usada exclusivamente pelo `prisma migrate deploy`. Nunca versione essas URLs.
+
+O arquivo `render.yaml` cria um serviço Docker pago porque o disco persistente não está disponível no plano gratuito. Antes de aplicar o Blueprint, revise o preço exibido pelo Render. Defina os secrets obrigatórios:
+
+- `DATABASE_URL`: connection string pooled do Neon;
+- `MIGRATION_DATABASE_URL`: connection string direct do Neon;
+- `CORS_ORIGIN`: URL HTTPS exata gerada pela Vercel.
+
+O Render gera `JWT_SECRET`, executa migrations antes de cada deploy, monitora `/ready` e monta o disco em `/app/backend/uploads`. Não execute o seed de desenvolvimento.
+
+Na Vercel, importe a raiz do monorepo e mantenha as configurações de `vercel.json`. Cadastre:
+
+- `VITE_API_URL`: URL HTTPS pública do serviço Render, sem barra final.
+
+Enquanto Vercel e Render usam domínios provisórios diferentes, o backend utiliza cookie Secure com `SameSite=None`. Toda operação de escrita também valida o header `Origin` contra `CORS_ORIGIN`. Depois de configurar subdomínios próprios sob o mesmo domínio-base, altere `AUTH_COOKIE_SAME_SITE` no Render para `strict` e faça novo deploy.
+
+Após o primeiro deploy do backend, crie o primeiro ADMIN pelo Shell do Render, fornecendo temporariamente `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_EMAIL` e `BOOTSTRAP_ADMIN_PASSWORD`:
+
+```sh
+node dist/scripts/bootstrap-admin.js
+```
+
+Remova as quatro variáveis após o bootstrap. Então valide `/health`, `/ready`, login, cadastro de produto com imagem e persistência do upload após um redeploy.
+
 ## Verificação
 
 ```powershell
